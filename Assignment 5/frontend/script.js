@@ -34,7 +34,12 @@ document.addEventListener('DOMContentLoaded', () => {
         submitBtn.textContent = 'Calculating...';
 
         try {
-            const response = await fetch('http://127.0.0.1:5000/api/predict', {
+            // Support both local development and relative Vercel deployment paths
+            const apiUrl = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' 
+                ? 'http://127.0.0.1:5000/api/predict'
+                : '/api/predict';
+
+            const response = await fetch(apiUrl, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
