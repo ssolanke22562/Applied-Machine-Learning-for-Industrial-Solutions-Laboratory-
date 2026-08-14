@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Disease Risk Predictor</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <h1>Disease Risk Predictor</h1>
+            <p>Enter patient health metrics below to calculate disease probability using trained machine learning models.</p>
+        </header>
+
+        <main class="main-content">
+            <section class="card form-card">
+                <h2>Patient Data Input</h2>
+                <form id="health-form">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="age">Age (years)</label>
+                            <input type="number" id="age" name="age" min="1" max="120" value="45" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="bmi">BMI (kg/m²)</label>
+                            <input type="number" id="bmi" name="bmi" step="0.1" min="10" max="60" value="28.5" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="blood_pressure">Blood Pressure (mmHg)</label>
+                            <input type="number" id="blood_pressure" name="blood_pressure" min="50" max="240" value="130" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="cholesterol">Cholesterol (mg/dL)</label>
+                            <input type="number" id="cholesterol" name="cholesterol" min="100" max="500" value="225" required>
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label for="glucose">Fasting Glucose (mg/dL)</label>
+                            <input type="number" id="glucose" name="glucose" min="50" max="400" value="115" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="model">Machine Learning Model</label>
+                        <select id="model" name="model" required>
+                            <option value="logistic">Logistic Regression</option>
+                            <option value="xgboost">XGBoost Classifier</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" id="submit-btn" class="btn">Calculate Risk</button>
+                </form>
+                <div id="error-message" class="error-box hidden"></div>
+            </section>
+
+            <section id="results-section" class="results-section hidden">
+                <div class="card result-summary-card">
+                    <h2>Prediction Assessment</h2>
+                    <div class="metrics-grid">
+                        <div class="metric-box">
+                            <span class="metric-label">Disease Probability</span>
+                            <span class="metric-value" id="res-chance">0%</span>
+                        </div>
+                        <div class="metric-box">
+                            <span class="metric-label">Risk Category</span>
+                            <span class="metric-value" id="res-risk">-</span>
+                        </div>
+                        <div class="metric-box">
+                            <span class="metric-label">Predicted Condition</span>
+                            <span class="metric-value text-small" id="res-type">-</span>
+                        </div>
+                        <div class="metric-box">
+                            <span class="metric-label">Model Accuracy</span>
+                            <span class="metric-value" id="res-accuracy">0%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="visualizations-grid">
+                    <div class="card viz-card">
+                        <h3>Confusion Matrix</h3>
+                        <p class="viz-sub">Displays true vs predicted results for the selected model on test data.</p>
+                        <div class="img-wrapper">
+                            <img id="cm-img" src="" alt="Confusion Matrix">
+                        </div>
+                    </div>
+
+                    <div class="card viz-card">
+                        <h3>Feature Correlation Heatmap</h3>
+                        <p class="viz-sub">Shows correlation strength between recorded health metrics.</p>
+                        <div class="img-wrapper">
+                            <img id="heatmap-img" src="" alt="Feature Correlation Heatmap">
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
