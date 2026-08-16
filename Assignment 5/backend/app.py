@@ -1,18 +1,16 @@
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
 import io
 import base64
 import numpy as np
 import pandas as pd
-import matplotlib.pyplot as plt
-import seaborn as sns
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 from sklearn.model_selection import train_test_split
 from sklearn.linear_model import LogisticRegression
+from sklearn.ensemble import GradientBoostingClassifier
 from sklearn.metrics import accuracy_score, confusion_matrix
-import xgboost as xgb
-
-# Matplotlib headless backend
-plt.switch_backend('Agg')
 
 app = Flask(__name__)
 CORS(app)
@@ -49,8 +47,17 @@ def initialize_models():
     })
     
     # 1. Heatmap
+    # 1. Heatmap using matplotlib
     plt.figure(figsize=(7, 5))
-    sns.heatmap(df.corr(), annot=True, fmt=".2f", cmap='Blues', cbar=True)
+    corr = df.corr().values
+    cols = df.columns.tolist()
+    plt.imshow(corr, cmap='Blues')
+    plt.colorbar()
+    plt.xticks(range(len(cols)), cols, rotation=45)
+    plt.yticks(range(len(cols)), cols)
+    for i in range(len(cols)):
+        for j in range(len(cols)):
+            plt.text(j, i, f"{corr[i, j]:.2f}", ha="center", va="center", color="black" if abs(corr[i, j]) < 0.6 else "white")
     plt.title('Feature Correlation Matrix')
     visualizations['heatmap'] = plot_to_base64()
     
@@ -67,10 +74,15 @@ def initialize_models():
     lr_cm = confusion_matrix(y_test, lr_pred)
     
     plt.figure(figsize=(5, 4))
-    sns.heatmap(lr_cm, annot=True, fmt='d', cmap='Blues')
+    plt.imshow(lr_cm, cmap='Blues')
     plt.title('Confusion Matrix: Logistic Regression')
     plt.xlabel('Predicted')
     plt.ylabel('Actual')
+    plt.xticks([0, 1], ['0', '1'])
+    plt.yticks([0, 1], ['0', '1'])
+    for i in range(2):
+        for j in range(2):
+            plt.text(j, i, str(lr_cm[i, j]), ha="center", va="center", color="black" if lr_cm[i, j] < lr_cm.max()/2 else "white")
     lr_cm_img = plot_to_base64()
     
     trained_models['logistic'] = lr
@@ -79,18 +91,23 @@ def initialize_models():
         'cm_img': lr_cm_img
     }
     
-    # 3. Train XGBoost
-    xgb_model = xgb.XGBClassifier(eval_metric='logloss', random_state=42)
+    # 3. Train Gradient Boosting Classifier (substitute for XGBoost)
+    xgb_model = GradientBoostingClassifier(random_state=42)
     xgb_model.fit(X_train, y_train)
     xgb_pred = xgb_model.predict(X_test)
     xgb_acc = accuracy_score(y_test, xgb_pred)
     xgb_cm = confusion_matrix(y_test, xgb_pred)
     
     plt.figure(figsize=(5, 4))
-    sns.heatmap(xgb_cm, annot=True, fmt='d', cmap='Blues')
-    plt.title('Confusion Matrix: XGBoost')
+    plt.imshow(xgb_cm, cmap='Blues')
+    plt.title('Confusion Matrix: XGBoost / Gradient Boosting')
     plt.xlabel('Predicted')
     plt.ylabel('Actual')
+    plt.xticks([0, 1], ['0', '1'])
+    plt.yticks([0, 1], ['0', '1'])
+    for i in range(2):
+        for j in range(2):
+            plt.text(j, i, str(xgb_cm[i, j]), ha="center", va="center", color="black" if xgb_cm[i, j] < xgb_cm.max()/2 else "white")
     xgb_cm_img = plot_to_base64()
     
     trained_models['xgboost'] = xgb_model
@@ -111,8 +128,12 @@ def plot_to_base64():
 initialize_models()
 
 @app.route('/api/predict', methods=['POST'])
+@app.route('/predict', methods=['POST'])
 def predict():
     try:
+        if not trained_models:
+            initialize_models()
+
         data = request.get_json()
         if not data:
             return jsonify({'error': 'Invalid request body'}), 400
@@ -124,14 +145,14 @@ def predict():
         model = trained_models[model_choice]
         metrics = model_metrics[model_choice]
         
-        # Extract features
-        features = np.array([[
+        # Extract features as DataFrame to match training feature names
+        features = pd.DataFrame([[
             float(data.get('age', 0)),
             float(data.get('bmi', 0)),
             float(data.get('blood_pressure', 0)),
             float(data.get('cholesterol', 0)),
             float(data.get('glucose', 0))
-        ]])
+        ]], columns=['age', 'bmi', 'blood_pressure', 'cholesterol', 'glucose'])
         
         # Predict probability
         proba = model.predict_proba(features)[0]
@@ -156,8 +177,10 @@ def predict():
         return jsonify({'error': str(e)}), 500
 
 @app.route('/api/health', methods=['GET'])
+@app.route('/health', methods=['GET'])
 def health():
     return jsonify({'status': 'ok'})
 
 if __name__ == '__main__':
     app.run(debug=True, port=5000)
+
